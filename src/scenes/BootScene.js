@@ -56,6 +56,41 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
+    // Generate procedural cave background
+    const caveGfx = this.make.graphics({ x: 0, y: 0, add: false });
+    // Dark stone floor
+    caveGfx.fillStyle(0x1a1210, 1);
+    caveGfx.fillRect(0, 0, 640, 400);
+    // Stone wall banding
+    for (let y = 0; y < 400; y += 40) {
+      caveGfx.fillStyle(0x2a1f1a + (y % 2) * 0x050500, 0.6);
+      caveGfx.fillRect(0, y, 640, 20);
+    }
+    // Stalactites top
+    [60, 150, 250, 370, 480, 570].forEach((x, i) => {
+      const h = 40 + (i % 3) * 20;
+      caveGfx.fillStyle(0x3a2a22, 1);
+      caveGfx.fillTriangle(x - 18, 0, x + 18, 0, x, h);
+    });
+    // Stalagmites bottom
+    [100, 200, 310, 420, 530].forEach((x, i) => {
+      const h = 30 + (i % 3) * 18;
+      caveGfx.fillStyle(0x3a2a22, 1);
+      caveGfx.fillTriangle(x - 14, 400, x + 14, 400, x, 400 - h);
+    });
+    // Fire glow pools on floor
+    [160, 380, 520].forEach(x => {
+      caveGfx.fillStyle(0xFF4500, 0.12);
+      caveGfx.fillEllipse(x, 340, 80, 30);
+    });
+    // Altar/plinth for elemental
+    caveGfx.fillStyle(0x4a3020, 1);
+    caveGfx.fillRect(270, 220, 100, 30);
+    caveGfx.fillStyle(0x5a4030, 1);
+    caveGfx.fillRect(275, 210, 90, 14);
+    caveGfx.generateTexture('bg_cave', 640, 400);
+    caveGfx.destroy();
+
     // Create player walk animations
     // Spritesheet layout: 4 cols x 4 rows (down, left, right, up)
     this.anims.create({

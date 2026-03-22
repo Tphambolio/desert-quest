@@ -144,8 +144,13 @@ export class SceneBase extends Phaser.Scene {
       if (e.direction === 'right' && vx <= 0) continue;
 
       const bounds = zone.getBounds();
-      const px = this.player.x;
-      const py = this.player.y;
+      // Use edge of player body in the direction of travel for precision
+      let px = this.player.x;
+      let py = this.player.y;
+      if (e.direction === 'down') py = this.player.body.bottom;
+      else if (e.direction === 'up') py = this.player.body.top;
+      else if (e.direction === 'right') px = this.player.body.right;
+      else if (e.direction === 'left') px = this.player.body.left;
       if (px >= bounds.left && px <= bounds.right && py >= bounds.top && py <= bounds.bottom) {
         this.changeScene(e.scene, e.spawnX, e.spawnY);
         break;
@@ -184,12 +189,11 @@ export class SceneBase extends Phaser.Scene {
     const questState = playerState.quests.mainQuest;
     const dialogueKey = npc.dialogues['quest_' + questState] ? 'quest_' + questState : 'default';
     const lines = npc.dialogues[dialogueKey];
-    let lineIndex = 0;
 
-    this.showDialogue(npc.name, npc.portrait, lines, lineIndex);
+    this.showDialogue(npc.name, npc.portrait, lines, 0, npc.onDialogueEnd);
   }
 
-  showDialogue(name, portrait, lines, index) {
+  showDialogue(name, portrait, lines, index, onEnd) {
     if (this.dialogueBox) this.dialogueBox.destroy();
 
     const line = lines[index];
@@ -260,9 +264,10 @@ export class SceneBase extends Phaser.Scene {
       this.dialogueBox = null;
 
       if (index + 1 < lines.length) {
-        this.showDialogue(name, portrait, lines, index + 1);
+        this.showDialogue(name, portrait, lines, index + 1, onEnd);
       } else {
         this.isTalking = false;
+        if (onEnd) onEnd();
       }
     };
 

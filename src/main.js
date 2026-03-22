@@ -7,6 +7,7 @@ import { PlazaScene } from './scenes/PlazaScene.js';
 import { BazaarScene } from './scenes/BazaarScene.js';
 import { InnScene } from './scenes/InnScene.js';
 import { DesertScene } from './scenes/DesertScene.js';
+import { CaveScene } from './scenes/CaveScene.js';
 import { CombatScene } from './scenes/CombatScene.js';
 import { CharacterCreateScene } from './scenes/CharacterCreateScene.js';
 import { HUDScene } from './ui/HUDScene.js';
@@ -41,6 +42,7 @@ const config = {
     BazaarScene,
     InnScene,
     DesertScene,
+    CaveScene,
     CombatScene,
     HUDScene
   ]

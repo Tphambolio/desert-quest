@@ -1,7 +1,6 @@
 import { SceneBase } from '../engine/SceneBase.js';
-import { NPCS, ITEMS } from '../data/gameData.js';
+import { NPCS, ITEMS, PALETTE } from '../data/gameData.js';
 import { playerState } from '../player/PlayerState.js';
-import { PALETTE } from '../data/gameData.js';
 
 export class BazaarScene extends SceneBase {
   constructor() {
@@ -19,30 +18,23 @@ export class BazaarScene extends SceneBase {
           x: 300, y: 260, sprite: 'npc_merchant',
           name: NPCS.merchant.name,
           portrait: NPCS.merchant.portrait,
-          dialogues: NPCS.merchant.dialogues
+          dialogues: NPCS.merchant.dialogues,
+          onDialogueEnd: () => this.openShop()
         }
       ]
     );
 
-    // Shop interaction on merchant
-    const shopZone = this.add.zone(300, 260, 60, 60);
-    this.physics.add.existing(shopZone, true);
-    this.physics.add.overlap(this.player, shopZone, () => {
-      if (!this.isTalking && !this.shopOpen && Phaser.Input.Keyboard.JustDown(this.input.keyboard.addKey('B'))) {
-        this.openShop();
-      }
-    });
-
     this.shopOpen = false;
 
     // Shop hint
-    this.add.text(300, 230, 'Press B to browse wares', {
+    this.add.text(300, 230, 'Click merchant to shop', {
       fontFamily: 'Courier New', fontSize: '9px', color: '#F4D03F',
       backgroundColor: '#1a0a2e80', padding: { x: 4, y: 2 }
     }).setOrigin(0.5).setDepth(11);
   }
 
   openShop() {
+    if (this.shopOpen) return;
     this.shopOpen = true;
     this.isTalking = true;
 
@@ -57,12 +49,12 @@ export class BazaarScene extends SceneBase {
       fontFamily: 'Courier New', fontSize: '18px', color: '#F4D03F', fontStyle: 'bold'
     }).setOrigin(0.5));
 
-    container.add(this.add.text(320, 90, `Your gold: ${playerState.gold}`, {
+    const goldText = this.add.text(320, 90, `Your gold: ${playerState.gold}g`, {
       fontFamily: 'Courier New', fontSize: '12px', color: '#FAE5A0'
-    }).setOrigin(0.5));
+    }).setOrigin(0.5);
+    container.add(goldText);
 
     const shop = NPCS.merchant.shop;
-    let goldText;
 
     Object.entries(shop).forEach(([key, item], i) => {
       const y = 120 + i * 32;
@@ -78,7 +70,7 @@ export class BazaarScene extends SceneBase {
         if (playerState.gold >= item.price) {
           playerState.gold -= item.price;
           playerState.addItem(key, ITEMS[key] || item);
-          if (goldText) goldText.setText(`Your gold: ${playerState.gold}`);
+          goldText.setText(`Your gold: ${playerState.gold}g`);
           // Flash feedback
           btn.setColor('#2ECC71');
           this.time.delayedCall(200, () => btn.setColor('#D4A574'));
@@ -90,8 +82,6 @@ export class BazaarScene extends SceneBase {
 
       container.add(btn);
     });
-
-    goldText = container.list.find(t => t.text && t.text.startsWith('Your gold'));
 
     // Close button
     const closeBtn = this.add.text(320, 330, '[ Close Shop ]', {

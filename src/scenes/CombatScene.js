@@ -9,6 +9,9 @@ export class CombatScene extends Phaser.Scene {
 
   init(data) {
     this.enemyKey = data.enemy || 'scorpion';
+    this.questFlag = data.questFlag || null;
+    this.questAdvance = data.questAdvance || null;
+    this.questItem = data.questItem || null;
   }
 
   create() {
@@ -208,6 +211,14 @@ export class CombatScene extends Phaser.Scene {
     const goldGain = this.enemy.goldReward;
     playerState.gold += goldGain;
     const levels = playerState.gainXp(xpGain);
+
+    // Apply quest progression for boss fights
+    if (this.questFlag) {
+      playerState.flags[this.questFlag] = true;
+    }
+    if (this.questAdvance) {
+      playerState.quests.mainQuest = this.questAdvance;
+    }
 
     let msg = `Victory! +${xpGain} XP, +${goldGain} gold.`;
     if (levels.length > 0) msg += ` LEVEL UP to ${playerState.level}!`;
