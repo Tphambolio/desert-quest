@@ -1,0 +1,16 @@
+{
+  "name": "desert-quest",
+  "version": "0.1.0",
+  "description": "A desert adventure RPG inspired by classic Sierra quest games",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "canvas": "^3.2.1",
+    "phaser": "^3.90.0",
+    "vite": "^8.0.1"
+  }
+}
