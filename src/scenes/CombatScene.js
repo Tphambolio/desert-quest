@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ENEMIES, PALETTE } from '../data/gameData.js';
+import { ENEMIES, ITEMS, PALETTE } from '../data/gameData.js';
 import { playerState } from '../player/PlayerState.js';
 
 export class CombatScene extends Phaser.Scene {
@@ -28,6 +28,7 @@ export class CombatScene extends Phaser.Scene {
     this.playerTurn = true;
     this.combatOver = false;
     this.combatLog = [];
+    this.itemMenuOpen = false;
 
     // Dimmed background
     this.add.rectangle(320, 200, 640, 400, 0x000000, 0.7);
@@ -92,7 +93,7 @@ export class CombatScene extends Phaser.Scene {
       { label: 'Defend', action: () => this.doDefend() },
       { label: this.getSpecialLabel(), action: () => this.doSpecial() },
       { label: 'Flee', action: () => this.doFlee() },
-      { label: 'Potion', action: () => this.usePotion() }
+      { label: 'Items', action: () => this.openItemMenu() }
     ];
 
     this.actionButtons = [];
@@ -112,15 +113,97 @@ export class CombatScene extends Phaser.Scene {
     });
   }
 
+  openItemMenu() {
+    if (this.itemMenuOpen) return;
+
+    const consumables = playerState.inventory.filter(i => i.type === 'consumable');
+
+    if (consumables.length === 0) {
+      this.setLog('No usable items!');
+      return;
+    }
+
+    this.itemMenuOpen = true;
+
+    const menuContainer = this.add.container(0, 0).setDepth(90);
+    const panel = this.add.rectangle(320, 290, 340, consumables.length * 26 + 60, 0x1a0a2e, 0.96);
+    panel.setStrokeStyle(1, 0xD4A574);
+    menuContainer.add(panel);
+
+    const topY = 290 - (consumables.length * 26 + 60) / 2;
+
+    menuContainer.add(this.add.text(320, topY + 10, 'Use Item', {
+      fontFamily: 'Courier New', fontSize: '13px', color: '#F4D03F', fontStyle: 'bold'
+    }).setOrigin(0.5));
+
+    consumables.forEach((item, i) => {
+      const y = topY + 32 + i * 26;
+      const effectHint = item.effect
+        ? (item.effect.hp ? `+${item.effect.hp} HP` : item.effect.mp ? `+${item.effect.mp} MP` : '')
+        : '';
+      const qty = item.quantity > 1 ? ` x${item.quantity}` : '';
+      const label = `${item.name}${qty}  ${effectHint}`;
+
+      const btn = this.add.text(320, y, label, {
+        fontFamily: 'Courier New', fontSize: '11px', color: '#D4A574',
+        backgroundColor: '#2a1000', padding: { x: 8, y: 3 }
+      }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+      btn.on('pointerover', () => btn.setColor('#F4D03F'));
+      btn.on('pointerout', () => btn.setColor('#D4A574'));
+      btn.on('pointerdown', () => {
+        menuContainer.destroy();
+        this.itemMenuOpen = false;
+        this.useItem(item.key);
+      });
+
+      menuContainer.add(btn);
+    });
+
+    const closeY = topY + 36 + consumables.length * 26;
+    const closeBtn = this.add.text(320, closeY, '[ Cancel ]', {
+      fontFamily: 'Courier New', fontSize: '10px', color: '#888888',
+      padding: { x: 6, y: 3 }
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    closeBtn.on('pointerdown', () => {
+      menuContainer.destroy();
+      this.itemMenuOpen = false;
+    });
+    menuContainer.add(closeBtn);
+
+    this.itemMenuContainer = menuContainer;
+  }
+
+  useItem(itemKey) {
+    const item = playerState.inventory.find(i => i.key === itemKey);
+    if (!item) return;
+
+    this.playerTurn = false;
+    const effect = playerState.useItem(itemKey);
+
+    if (effect) {
+      const parts = [];
+      if (effect.hp) parts.push(`+${effect.hp} HP`);
+      if (effect.mp) parts.push(`+${effect.mp} MP`);
+      this.setLog(`You use ${item.name}. ${parts.join(', ')}!`);
+    } else {
+      this.setLog(`Used ${item.name}.`);
+    }
+
+    this.updateBars();
+    this.time.delayedCall(600, () => this.enemyTurn());
+  }
+
   doAttack() {
     this.playerTurn = false;
     const skill = playerState.skills.sword || 10;
     const str = playerState.stats.strength;
+    const weaponBonus = playerState.getAttackBonus();
     const hitChance = 0.6 + skill / 200;
     const hit = Math.random() < hitChance;
 
     if (hit) {
-      const baseDmg = Math.floor(str / 3 + skill / 10 + Math.random() * 5);
+      const baseDmg = Math.floor(str / 3 + skill / 10 + weaponBonus / 2 + Math.random() * 5);
       const dmg = Math.max(1, baseDmg - Math.floor(this.enemy.defense / 2));
       this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
       this.setLog(`You strike the ${this.enemy.name} for ${dmg} damage!`);
@@ -229,18 +312,6 @@ export class CombatScene extends Phaser.Scene {
     }
   }
 
-  usePotion() {
-    if (playerState.hasItem('healingPotion')) {
-      this.playerTurn = false;
-      const effect = playerState.useItem('healingPotion');
-      this.setLog(`You drink a healing potion. +${effect.hp} HP!`);
-      this.updateBars();
-      this.time.delayedCall(600, () => this.enemyTurn());
-    } else {
-      this.setLog('No healing potions!');
-    }
-  }
-
   enemyTurn() {
     if (this.combatOver) return;
 
@@ -258,15 +329,18 @@ export class CombatScene extends Phaser.Scene {
     this.defending = false;
 
     if (hit) {
-      let dmg = Math.max(1, Math.floor(atkPower + Math.random() * 4 - playerState.stats.vitality / 10));
+      const armorBonus = playerState.getDefenseBonus();
+      let dmg = Math.max(1, Math.floor(atkPower + Math.random() * 4 - playerState.stats.vitality / 10 - armorBonus / 2));
       const ward = this.wardMap[this.enemyKey];
       if (ward && playerState.hasItem(ward)) {
         dmg = Math.max(1, Math.floor(dmg * 0.6));
         playerState.hp = Math.max(0, playerState.hp - dmg);
-        this.setLog(`The ${this.enemy.name} strikes you for ${dmg} damage! [Ward absorbed 40%]`);
+        const armorMsg = armorBonus > 0 ? ` [Armor -${Math.floor(armorBonus / 2)}]` : '';
+        this.setLog(`The ${this.enemy.name} strikes you for ${dmg} damage! [Ward -40%]${armorMsg}`);
       } else {
         playerState.hp = Math.max(0, playerState.hp - dmg);
-        this.setLog(`The ${this.enemy.name} strikes you for ${dmg} damage!`);
+        const armorMsg = armorBonus > 0 ? ` [Armor -${Math.floor(armorBonus / 2)}]` : '';
+        this.setLog(`The ${this.enemy.name} strikes you for ${dmg} damage!${armorMsg}`);
       }
     } else {
       this.setLog(`The ${this.enemy.name} attacks but misses!`);
@@ -319,7 +393,19 @@ export class CombatScene extends Phaser.Scene {
       playerState.quests.mainQuest = this.questAdvance;
     }
 
+    // Track bounty kills for common enemies
+    const BOUNTY_KEYS = ['scorpion', 'jackal', 'ghoul', 'brigand'];
+    if (BOUNTY_KEYS.includes(this.enemyKey)) {
+      if (!playerState.flags.bountyKills) playerState.flags.bountyKills = {};
+      playerState.flags.bountyKills[this.enemyKey] =
+        (playerState.flags.bountyKills[this.enemyKey] || 0) + 1;
+    }
+
+    // Random loot drops
+    const lootMsg = this.rollLoot();
+
     let msg = `Victory! +${xpGain} XP, +${goldGain} gold.`;
+    if (lootMsg) msg += ` ${lootMsg}`;
     if (levels.length > 0) msg += ` LEVEL UP to ${playerState.level}!`;
     this.setLog(msg);
 
@@ -329,7 +415,63 @@ export class CombatScene extends Phaser.Scene {
       this.time.delayedCall(400, () => this.showLevelUpOverlay(playerState.level));
     }
 
-    this.time.delayedCall(levels.length > 0 ? 3500 : 2000, () => this.endCombat());
+    if (this.questAdvance) {
+      this.time.delayedCall(600, () => this.showQuestBanner(this.questAdvance));
+    }
+
+    const delay = this.questAdvance ? 4500 : (levels.length > 0 ? 3500 : 2000);
+    this.time.delayedCall(delay, () => this.endCombat());
+  }
+
+  rollLoot() {
+    const roll = Math.random();
+    if (this.enemy.boss) {
+      // Boss always drops a healing potion
+      playerState.addItem('healingPotion', ITEMS.healingPotion);
+      return 'Found: Healing Potion!';
+    } else if (roll < 0.15) {
+      playerState.addItem('healingPotion', ITEMS.healingPotion);
+      return 'Found: Healing Potion!';
+    } else if (roll < 0.22) {
+      const bonus = 5 + Math.floor(Math.random() * 10);
+      playerState.gold += bonus;
+      return `Found: ${bonus} gold!`;
+    }
+    return null;
+  }
+
+  showQuestBanner(questState) {
+    const questNames = {
+      air: 'Seek the Air Elemental — Wind Cliffs',
+      water: 'Seek the Water Elemental — Oasis Springs',
+      earth: 'Seek the Earth Elemental — Earth Depths',
+      final: 'Return to Abdulla at the Inn!'
+    };
+    const label = questNames[questState] || 'Quest Updated!';
+
+    const banner = this.add.rectangle(320, 200, 540, 70, 0x1a0a2e, 0.96)
+      .setStrokeStyle(2, 0xF4D03F).setDepth(90).setAlpha(0);
+
+    const titleText = this.add.text(320, 183, '★  QUEST UPDATED  ★', {
+      fontFamily: 'Courier New', fontSize: '15px', color: '#F4D03F', fontStyle: 'bold'
+    }).setOrigin(0.5).setDepth(91).setAlpha(0);
+
+    const labelText = this.add.text(320, 207, label, {
+      fontFamily: 'Courier New', fontSize: '12px', color: '#FAE5A0'
+    }).setOrigin(0.5).setDepth(91).setAlpha(0);
+
+    this.tweens.add({
+      targets: [banner, titleText, labelText],
+      alpha: 1, duration: 400, ease: 'Power2'
+    });
+
+    this.time.delayedCall(3000, () => {
+      this.tweens.add({
+        targets: [banner, titleText, labelText],
+        alpha: 0, duration: 500,
+        onComplete: () => { banner.destroy(); titleText.destroy(); labelText.destroy(); }
+      });
+    });
   }
 
   showLevelUpOverlay(newLevel) {
