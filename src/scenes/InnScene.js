@@ -1,5 +1,5 @@
 import { SceneBase } from '../engine/SceneBase.js';
-import { NPCS, ITEMS, PALETTE } from '../data/gameData.js';
+import { NPCS } from '../data/gameData.js';
 import { playerState } from '../player/PlayerState.js';
 
 export class InnScene extends SceneBase {
@@ -8,18 +8,25 @@ export class InnScene extends SceneBase {
   }
 
   create() {
+    const innkeeperNpc = {
+      x: 450, y: 260, sprite: 'npc_innkeeper',
+      name: NPCS.innkeeper.name,
+      portrait: NPCS.innkeeper.portrait,
+      dialogues: NPCS.innkeeper.dialogues,
+      onDialogueEnd: () => {
+        if (playerState.quests.mainQuest === 'final') {
+          this.time.delayedCall(800, () => {
+            this.changeScene('VictoryScene');
+          });
+        }
+      }
+    };
+
     this.initScene('bg_inn',
       [
         { x: 45, y: 240, width: 40, height: 50, direction: 'left', scene: 'AlleyScene', spawnX: 100, spawnY: 320, label: '← Exit' }
       ],
-      [
-        {
-          x: 450, y: 260, sprite: 'npc_innkeeper',
-          name: NPCS.innkeeper.name,
-          portrait: NPCS.innkeeper.portrait,
-          dialogues: NPCS.innkeeper.dialogues
-        }
-      ]
+      [innkeeperNpc]
     );
 
     // Rest option

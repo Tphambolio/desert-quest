@@ -49,13 +49,39 @@ export const NPCS = {
           text: 'Take this fire ward amulet. It will shield you from the worst of the flames.',
           action: 'giveItem',
           item: 'fireWard'
+        },
+        {
+          text: 'Go — the Fire Elemental awaits in the eastern caves. Return when it is defeated!',
+          action: 'advanceQuest',
+          quest: 'fire'
         }
       ],
       quest_fire: [
         { text: 'The Fire Elemental awaits in the eastern caves. Use the fire ward I gave you!' }
       ],
       quest_air: [
-        { text: 'One elemental freed! The Air spirit corrupts the winds above the cliffs to the north.' }
+        { text: 'One elemental freed! The Air spirit corrupts the winds above the cliffs north of the city gate.' },
+        { text: 'The cliffs are treacherous — powerful gusts can knock you off your feet. You will need protection.' },
+        {
+          text: 'Take this air ward charm. It will shield you from the elemental\'s worst gales.',
+          action: 'giveItem',
+          item: 'airWard'
+        }
+      ],
+      quest_water: [
+        { text: 'Two elementals freed! You are remarkable, my friend.' },
+        { text: 'The Water spirit has poisoned the oasis springs to the west of the desert. Leave through the left passage in the dunes.' },
+        { text: 'The corrupted waters will drain your life if unprotected. Take this water ward talisman.', action: 'giveItem', item: 'waterWard' }
+      ],
+      quest_earth: [
+        { text: 'Three elementals freed! The Earth spirit slumbers in the depths below the eastern caves.' },
+        { text: 'Descend through the caves and press deeper eastward to reach the earth\'s very heart.' },
+        { text: 'It will shake the ground to crush you. Wear this earth ward stone for protection.', action: 'giveItem', item: 'earthWard' }
+      ],
+      quest_final: [
+        { text: 'YOU HAVE DONE IT! All four elemental spirits are freed from corruption!' },
+        { text: 'The desert breathes easy. The springs run clear. The winds blow gentle. The earth stands still.' },
+        { text: 'Shapeera is saved. Your name will be sung by bards for generations to come, brave adventurer!' }
       ]
     }
   },
@@ -131,6 +157,36 @@ export const ENEMIES = {
     xpReward: 100, goldReward: 50,
     color: 0xFF4500,
     boss: true
+  },
+  airElemental: {
+    name: 'Air Elemental',
+    spriteKey: 'enemy_air',
+    hp: 90, maxHp: 90,
+    attack: 20, defense: 6, speed: 12,
+    xpReward: 80, goldReward: 40,
+    color: 0x88CCFF,
+    boss: true,
+    specialAttack: { name: 'Gale Blast', baseDamage: 18, message: 'The Air Elemental unleashes a Gale Blast!' }
+  },
+  waterElemental: {
+    name: 'Water Elemental',
+    spriteKey: 'enemy_water',
+    hp: 100, maxHp: 100,
+    attack: 22, defense: 8, speed: 9,
+    xpReward: 90, goldReward: 45,
+    color: 0x0088FF,
+    boss: true,
+    specialAttack: { name: 'Tidal Wave', baseDamage: 24, message: 'The Water Elemental unleashes a Tidal Wave!' }
+  },
+  earthElemental: {
+    name: 'Earth Elemental',
+    spriteKey: 'enemy_earth',
+    hp: 150, maxHp: 150,
+    attack: 28, defense: 15, speed: 3,
+    xpReward: 110, goldReward: 60,
+    color: 0xA0522D,
+    boss: true,
+    specialAttack: { name: 'Earthquake', baseDamage: 30, message: 'The Earth Elemental shakes the ground violently!' }
   }
 };
 
@@ -142,7 +198,13 @@ export const ITEMS = {
   dagger: { name: 'Fine Dagger', type: 'weapon', attack: 8 },
   rope: { name: 'Silk Rope', type: 'tool', description: 'Useful for climbing' },
   rations: { name: 'Travel Rations', type: 'consumable', effect: { hp: 10 } },
-  fireGem: { name: 'Fire Gem', type: 'quest', description: 'The essence of the freed Fire Elemental' }
+  fireGem: { name: 'Fire Gem', type: 'quest', description: 'The essence of the freed Fire Elemental' },
+  airWard: { name: 'Air Ward Charm', type: 'quest', description: 'Protects against wind attacks' },
+  airGem: { name: 'Air Gem', type: 'quest', description: 'The essence of the freed Air Elemental' },
+  waterWard: { name: 'Water Ward Talisman', type: 'quest', description: 'Protects against water attacks' },
+  waterGem: { name: 'Water Gem', type: 'quest', description: 'The essence of the freed Water Elemental' },
+  earthWard: { name: 'Earth Ward Stone', type: 'quest', description: 'Protects against earth attacks' },
+  earthGem: { name: 'Earth Gem', type: 'quest', description: 'The essence of the freed Earth Elemental' }
 };
 
 // Color palettes for procedural art

@@ -8,8 +8,12 @@ import { BazaarScene } from './scenes/BazaarScene.js';
 import { InnScene } from './scenes/InnScene.js';
 import { DesertScene } from './scenes/DesertScene.js';
 import { CaveScene } from './scenes/CaveScene.js';
+import { WindCliffScene } from './scenes/WindCliffScene.js';
+import { WaterScene } from './scenes/WaterScene.js';
+import { EarthScene } from './scenes/EarthScene.js';
 import { CombatScene } from './scenes/CombatScene.js';
 import { CharacterCreateScene } from './scenes/CharacterCreateScene.js';
+import { VictoryScene } from './scenes/VictoryScene.js';
 import { HUDScene } from './ui/HUDScene.js';
 
 const config = {
@@ -43,7 +47,11 @@ const config = {
     InnScene,
     DesertScene,
     CaveScene,
+    WindCliffScene,
+    WaterScene,
+    EarthScene,
     CombatScene,
+    VictoryScene,
     HUDScene
   ]
 };

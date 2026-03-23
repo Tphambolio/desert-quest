@@ -11,7 +11,8 @@ export class CaveScene extends SceneBase {
   create() {
     this.initScene('bg_cave',
       [
-        { x: 320, y: 390, width: 180, height: 20, direction: 'down', scene: 'DesertScene', spawnX: 480, spawnY: 280, label: '↓ Back to Desert' }
+        { x: 320, y: 390, width: 180, height: 20, direction: 'down', scene: 'DesertScene', spawnX: 480, spawnY: 280, label: '↓ Back to Desert' },
+        { x: 630, y: 250, width: 30, height: 200, direction: 'right', scene: 'EarthScene', spawnX: 320, spawnY: 320, label: '→ Earth Depths' }
       ],
       []
     );
@@ -31,9 +32,23 @@ export class CaveScene extends SceneBase {
 
     if (alreadyDefeated) {
       this.showDefeatedState();
+    } else if (playerState.quests.mainQuest === 'none') {
+      this.showUndiscoveredState();
     } else {
       this.showBossIntro();
     }
+  }
+
+  showUndiscoveredState() {
+    this.add.text(320, 100, 'The Eastern Caves', {
+      fontFamily: 'Courier New', fontSize: '18px', color: '#FF6B35',
+      stroke: '#000000', strokeThickness: 3
+    }).setOrigin(0.5).setDepth(15);
+
+    this.add.text(320, 200, 'A wall of searing heat blocks the way.\nSpeak with Abdulla at the inn first.', {
+      fontFamily: 'Courier New', fontSize: '12px', color: '#FAE5A0',
+      backgroundColor: '#1a0a2e80', padding: { x: 10, y: 8 }, align: 'center'
+    }).setOrigin(0.5).setDepth(15);
   }
 
   showBossIntro() {

@@ -249,6 +249,12 @@ export class SceneBase extends Phaser.Scene {
         playerState.addItem(line.item, ITEMS[line.item]);
       }
     }
+    // Handle quest advancement
+    if (line.action === 'advanceQuest' && line.quest) {
+      if (playerState.quests.mainQuest === 'none') {
+        playerState.quests.mainQuest = line.quest;
+      }
+    }
 
     // Click or space to advance
     const advance = () => {

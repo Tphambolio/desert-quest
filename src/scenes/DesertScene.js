@@ -10,7 +10,8 @@ export class DesertScene extends SceneBase {
     this.initScene('bg_desert',
       [
         { x: 320, y: 60, width: 200, height: 20, direction: 'up', scene: 'CityGateScene', spawnX: 320, spawnY: 280, label: '↑ City Gate' },
-        { x: 620, y: 280, width: 40, height: 300, direction: 'right', scene: 'CaveScene', spawnX: 320, spawnY: 330, label: '→ Eastern Caves' }
+        { x: 620, y: 280, width: 40, height: 300, direction: 'right', scene: 'CaveScene', spawnX: 320, spawnY: 330, label: '→ Eastern Caves' },
+        { x: 10, y: 280, width: 30, height: 200, direction: 'left', scene: 'WaterScene', spawnX: 560, spawnY: 280, label: '← Oasis Springs' }
       ],
       []
     );

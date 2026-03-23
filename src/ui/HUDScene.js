@@ -114,7 +114,7 @@ export class HUDScene extends Phaser.Scene {
     this.invOpen = true;
     const container = this.add.container(0, 0).setDepth(300);
 
-    const panel = this.add.rectangle(520, 200, 220, 300, PALETTE.ui.panel, 0.95);
+    const panel = this.add.rectangle(520, 205, 220, 330, PALETTE.ui.panel, 0.95);
     panel.setStrokeStyle(2, PALETTE.ui.border);
     container.add(panel);
 
@@ -166,8 +166,27 @@ export class HUDScene extends Phaser.Scene {
       fontFamily: 'Courier New', fontSize: '9px', color: '#FAE5A0'
     }));
 
+    // Quest status
+    const questLabels = {
+      none: 'Speak with Abdulla at the Inn',
+      fire: 'Defeat the Fire Elemental (Eastern Caves)',
+      air: 'Defeat the Air Elemental (Wind Cliffs)',
+      water: 'Defeat the Water Elemental (Oasis Springs)',
+      earth: 'Defeat the Earth Elemental (Earth Depths)',
+      final: 'Return to Abdulla at the Inn!'
+    };
+    const questState = playerState.quests.mainQuest;
+    const questLabel = questLabels[questState] || questState;
+    container.add(this.add.text(425, statsY + 46, 'Quest:', {
+      fontFamily: 'Courier New', fontSize: '9px', color: '#F4D03F', fontStyle: 'bold'
+    }));
+    container.add(this.add.text(425, statsY + 58, questLabel, {
+      fontFamily: 'Courier New', fontSize: '9px', color: '#FAE5A0',
+      wordWrap: { width: 185 }
+    }));
+
     // Close
-    const closeBtn = this.add.text(520, 330, '[Close]', {
+    const closeBtn = this.add.text(520, 340, '[Close]', {
       fontFamily: 'Courier New', fontSize: '11px', color: '#E74C3C'
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     closeBtn.on('pointerdown', () => this.toggleInventory());
