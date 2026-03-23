@@ -98,9 +98,28 @@ class PlayerState {
       this.mp = this.maxMp;
       this.maxStamina += 5;
       this.stamina = this.maxStamina;
+      // Stat growth per level based on class
+      const classGains = {
+        fighter: { strength: 1, vitality: 1 },
+        mage: { magic: 1, luck: 1 },
+        thief: { agility: 1, luck: 1 }
+      };
+      const gains = classGains[this.className] || { strength: 1 };
+      Object.entries(gains).forEach(([stat, val]) => {
+        if (this.stats[stat] !== undefined) this.stats[stat] += val;
+      });
       leveled.push(this.level);
     }
     return leveled;
+  }
+
+  get levelUpBonusText() {
+    const map = {
+      fighter: 'STR +1  ·  VIT +1',
+      mage:    'MAG +1  ·  LUK +1',
+      thief:   'AGI +1  ·  LUK +1'
+    };
+    return map[this.className] || 'STR +1';
   }
 
   practiceSkill(skill, amount = 1) {

@@ -12,6 +12,14 @@ export class CombatScene extends Phaser.Scene {
     this.questFlag = data.questFlag || null;
     this.questAdvance = data.questAdvance || null;
     this.questItem = data.questItem || null;
+
+    // Ward items that reduce damage from matching elemental bosses
+    this.wardMap = {
+      fireElemental: 'fireWard',
+      airElemental: 'airWard',
+      waterElemental: 'waterWard',
+      earthElemental: 'earthWard'
+    };
   }
 
   create() {
@@ -72,11 +80,17 @@ export class CombatScene extends Phaser.Scene {
     this.createActions();
   }
 
+  getSpecialLabel() {
+    if (playerState.className === 'fighter') return 'Power Strike';
+    if (playerState.className === 'thief') return 'Sneak Atk';
+    return 'Flame Dart';
+  }
+
   createActions() {
     const actions = [
       { label: 'Attack', action: () => this.doAttack() },
       { label: 'Defend', action: () => this.doDefend() },
-      { label: 'Magic', action: () => this.doMagic() },
+      { label: this.getSpecialLabel(), action: () => this.doSpecial() },
       { label: 'Flee', action: () => this.doFlee() },
       { label: 'Potion', action: () => this.usePotion() }
     ];
@@ -133,20 +147,60 @@ export class CombatScene extends Phaser.Scene {
     this.time.delayedCall(600, () => this.enemyTurn());
   }
 
-  doMagic() {
-    if (playerState.mp < 5) {
-      this.setLog('Not enough mana!');
-      return;
-    }
-    this.playerTurn = false;
-    playerState.mp -= 5;
-    const magic = playerState.stats.magic;
-    const dmg = Math.floor(magic / 2 + Math.random() * 8 + 5);
-    this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
-    this.setLog(`You cast Flame Dart for ${dmg} damage!`);
-    this.flashSprite(this.enemySprite, 0xFF4500);
-    this.updateBars();
+  doSpecial() {
+    const cls = playerState.className;
 
+    if (cls === 'fighter') {
+      // Power Strike: guaranteed hit, costs 5 stamina, uses STR
+      if (playerState.stamina < 5) {
+        this.setLog('Not enough stamina for Power Strike!');
+        return;
+      }
+      this.playerTurn = false;
+      playerState.stamina = Math.max(0, playerState.stamina - 5);
+      const str = playerState.stats.strength;
+      const baseDmg = Math.floor(str * 0.9 + Math.random() * 6 + 4);
+      const dmg = Math.max(1, baseDmg - Math.floor(this.enemy.defense / 3));
+      this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
+      this.setLog(`POWER STRIKE! You smash ${this.enemy.name} for ${dmg} damage!`);
+      this.shakeSprite(this.enemySprite);
+      this.cameras.main.shake(150, 0.008);
+
+    } else if (cls === 'thief') {
+      // Sneak Attack: AGI-based, high crit chance, no cost
+      this.playerTurn = false;
+      const agi = playerState.stats.agility;
+      const critChance = 0.45 + agi / 180;
+      const isCrit = Math.random() < critChance;
+      const baseDmg = Math.floor(agi / 4 + Math.random() * 6 + 3);
+      const dmg = Math.max(1, (isCrit ? baseDmg * 2 : baseDmg) - Math.floor(this.enemy.defense / 4));
+      this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
+      if (isCrit) {
+        this.setLog(`CRITICAL Sneak Attack! ${dmg} damage! Enemy reels!`);
+        this.flashSprite(this.enemySprite, 0xFFFF00);
+      } else {
+        this.setLog(`Sneak Attack hits for ${dmg} damage!`);
+        this.shakeSprite(this.enemySprite);
+      }
+      playerState.practiceSkill('stealth');
+
+    } else {
+      // Mage: Flame Dart, costs 5 MP, scales with magic
+      if (playerState.mp < 5) {
+        this.setLog('Not enough mana!');
+        return;
+      }
+      this.playerTurn = false;
+      playerState.mp -= 5;
+      const magic = playerState.stats.magic;
+      const dmg = Math.floor(magic / 2 + Math.random() * 8 + 5);
+      this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
+      this.setLog(`You cast Flame Dart for ${dmg} damage!`);
+      this.flashSprite(this.enemySprite, 0xFF4500);
+      playerState.practiceSkill('flameDart');
+    }
+
+    this.updateBars();
     if (this.enemy.hp <= 0) {
       this.victory();
     } else {
@@ -154,7 +208,16 @@ export class CombatScene extends Phaser.Scene {
     }
   }
 
+  // Kept for backward compat (not called directly anymore)
+  doMagic() {
+    this.doSpecial();
+  }
+
   doFlee() {
+    if (this.enemy.boss) {
+      this.setLog(`The ${this.enemy.name} will not let you flee!`);
+      return;
+    }
     this.playerTurn = false;
     const fleeChance = 0.4 + playerState.stats.agility / 100;
     if (Math.random() < fleeChance) {
@@ -181,6 +244,12 @@ export class CombatScene extends Phaser.Scene {
   enemyTurn() {
     if (this.combatOver) return;
 
+    // Boss special attack chance (25%)
+    if (this.enemy.boss && this.enemy.specialAttack && Math.random() < 0.25) {
+      this.doBossSpecial();
+      return;
+    }
+
     const atkPower = this.enemy.attack;
     const defense = this.defending ? playerState.stats.agility / 2 + 10 : playerState.stats.agility / 4;
     const hitChance = 0.7 - defense / 200;
@@ -189,13 +258,43 @@ export class CombatScene extends Phaser.Scene {
     this.defending = false;
 
     if (hit) {
-      const dmg = Math.max(1, Math.floor(atkPower + Math.random() * 4 - playerState.stats.vitality / 10));
-      playerState.hp = Math.max(0, playerState.hp - dmg);
-      this.setLog(`The ${this.enemy.name} strikes you for ${dmg} damage!`);
+      let dmg = Math.max(1, Math.floor(atkPower + Math.random() * 4 - playerState.stats.vitality / 10));
+      const ward = this.wardMap[this.enemyKey];
+      if (ward && playerState.hasItem(ward)) {
+        dmg = Math.max(1, Math.floor(dmg * 0.6));
+        playerState.hp = Math.max(0, playerState.hp - dmg);
+        this.setLog(`The ${this.enemy.name} strikes you for ${dmg} damage! [Ward absorbed 40%]`);
+      } else {
+        playerState.hp = Math.max(0, playerState.hp - dmg);
+        this.setLog(`The ${this.enemy.name} strikes you for ${dmg} damage!`);
+      }
     } else {
       this.setLog(`The ${this.enemy.name} attacks but misses!`);
     }
 
+    this.updateBars();
+
+    if (playerState.hp <= 0) {
+      this.defeat();
+    } else {
+      this.playerTurn = true;
+    }
+  }
+
+  doBossSpecial() {
+    const special = this.enemy.specialAttack;
+    const vitMit = Math.floor(playerState.stats.vitality / 12);
+    let dmg = Math.max(1, special.baseDamage + Math.floor(Math.random() * 8) - vitMit);
+    const ward = this.wardMap[this.enemyKey];
+    let wardMsg = '';
+    if (ward && playerState.hasItem(ward)) {
+      dmg = Math.max(1, Math.floor(dmg * 0.55));
+      wardMsg = ' [Ward: -45%]';
+    }
+    playerState.hp = Math.max(0, playerState.hp - dmg);
+    this.setLog(`${special.message} ${dmg} damage!${wardMsg}`);
+    this.cameras.main.shake(250, 0.01);
+    this.defending = false;
     this.updateBars();
 
     if (playerState.hp <= 0) {
@@ -224,7 +323,58 @@ export class CombatScene extends Phaser.Scene {
     if (levels.length > 0) msg += ` LEVEL UP to ${playerState.level}!`;
     this.setLog(msg);
 
-    this.time.delayedCall(2000, () => this.endCombat());
+    this.updateBars();
+
+    if (levels.length > 0) {
+      this.time.delayedCall(400, () => this.showLevelUpOverlay(playerState.level));
+    }
+
+    this.time.delayedCall(levels.length > 0 ? 3500 : 2000, () => this.endCombat());
+  }
+
+  showLevelUpOverlay(newLevel) {
+    const panel = this.add.rectangle(320, 200, 300, 100, 0x1a0a2e, 0.97)
+      .setStrokeStyle(2, 0xF4D03F).setDepth(55);
+
+    const lvText = this.add.text(320, 168, '⭐  LEVEL UP!  ⭐', {
+      fontFamily: 'Courier New', fontSize: '20px', color: '#F4D03F',
+      fontStyle: 'bold', stroke: '#8B4513', strokeThickness: 3
+    }).setOrigin(0.5).setDepth(56).setAlpha(0);
+
+    const line1 = this.add.text(320, 194, `Level ${newLevel}  ·  HP +5  ·  MP +3  ·  ST +5`, {
+      fontFamily: 'Courier New', fontSize: '11px', color: '#2ECC71'
+    }).setOrigin(0.5).setDepth(56).setAlpha(0);
+
+    const line2 = this.add.text(320, 212, playerState.levelUpBonusText, {
+      fontFamily: 'Courier New', fontSize: '11px', color: '#88CCFF'
+    }).setOrigin(0.5).setDepth(56).setAlpha(0);
+
+    const restoreText = this.add.text(320, 230, 'HP & MP Fully Restored!', {
+      fontFamily: 'Courier New', fontSize: '10px', color: '#FAE5A0'
+    }).setOrigin(0.5).setDepth(56).setAlpha(0);
+
+    // Gold screen flash
+    const flash = this.add.rectangle(320, 200, 640, 400, 0xFFD700, 0).setDepth(54);
+    this.tweens.add({
+      targets: flash, alpha: 0.18, duration: 120, yoyo: true, repeat: 1,
+      onComplete: () => flash.destroy()
+    });
+
+    this.tweens.add({
+      targets: [panel, lvText, line1, line2, restoreText],
+      alpha: 1, duration: 350, ease: 'Power2'
+    });
+
+    this.time.delayedCall(2400, () => {
+      this.tweens.add({
+        targets: [panel, lvText, line1, line2, restoreText],
+        alpha: 0, duration: 400,
+        onComplete: () => {
+          panel.destroy(); lvText.destroy();
+          line1.destroy(); line2.destroy(); restoreText.destroy();
+        }
+      });
+    });
   }
 
   defeat() {
