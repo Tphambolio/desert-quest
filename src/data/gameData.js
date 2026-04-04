@@ -97,9 +97,12 @@ export const NPCS = {
     shop: {
       healingPotion: { name: 'Healing Potion', price: 15, type: 'consumable', effect: { hp: 30 } },
       manaPotion: { name: 'Mana Potion', price: 20, type: 'consumable', effect: { mp: 25 } },
-      dagger: { name: 'Fine Dagger', price: 50, type: 'weapon', attack: 8 },
-      rope: { name: 'Silk Rope', price: 25, type: 'tool' },
-      rations: { name: 'Travel Rations', price: 5, type: 'consumable', effect: { hp: 10 } }
+      rations: { name: 'Travel Rations', price: 5, type: 'consumable', effect: { hp: 10 } },
+      dagger: { name: 'Fine Dagger', price: 50, type: 'weapon', attack: 8, slot: 'weapon', description: '+8 ATK' },
+      scimitar: { name: 'Desert Scimitar', price: 120, type: 'weapon', attack: 16, slot: 'weapon', description: '+16 ATK' },
+      leatherArmor: { name: 'Leather Armor', price: 40, type: 'armor', defense: 6, slot: 'armor', description: '+6 DEF' },
+      chainMail: { name: 'Chain Mail', price: 100, type: 'armor', defense: 14, slot: 'armor', description: '+14 DEF' },
+      rope: { name: 'Silk Rope', price: 25, type: 'tool' }
     }
   },
   fortuneTeller: {
@@ -110,6 +113,30 @@ export const NPCS = {
         { text: 'I see great destiny in your eyes, stranger...' },
         { text: 'The stars speak of four trials. Each element must be tamed, or the city will fall to darkness.' },
         { text: 'Beware the one who whispers in shadows. Not all who smile are friends in Shapeera.' }
+      ],
+      quest_none: [
+        { text: 'The threads of fate are tangled, stranger. You carry the weight of this city without knowing it.' },
+        { text: 'Seek the innkeeper. He alone knows the shape of the darkness that stirs beneath the sands.' }
+      ],
+      quest_fire: [
+        { text: 'Flames devour what does not yield. The fire ward Abdulla gave you is your shield — wear it into the eastern caves.' },
+        { text: 'The Fire Elemental is proud and wrathful. Make it feel the sting of cold calculation.' }
+      ],
+      quest_air: [
+        { text: 'The wind does not fight you — it simply ignores you. To strike the Air Elemental, you must be faster than thought.' },
+        { text: 'The cliffs to the east of the gate howl with stolen wind. Take the air ward and ascend.' }
+      ],
+      quest_water: [
+        { text: 'The oasis runs black with sorrow. The Water Elemental grieves and rages in equal measure.' },
+        { text: 'Head west through the desert dunes. The water ward will guard you from the corrupted springs.' }
+      ],
+      quest_earth: [
+        { text: 'Deep beneath the eastern caves, the earth itself has gone mad. Ancient stone remembers ancient pain.' },
+        { text: 'The Earth Elemental is the most powerful — and the most patient. It will wait for you to tire. Do not tire.' }
+      ],
+      quest_final: [
+        { text: 'I see the darkness lifting... the balance restored. You have done what I dared not hope for.' },
+        { text: 'Return to Abdulla. He will want to hear this news before anyone else. You have earned that moment.' }
       ]
     }
   }
@@ -195,7 +222,10 @@ export const ITEMS = {
   fireWard: { name: 'Fire Ward Amulet', type: 'quest', description: 'Protects against fire damage' },
   healingPotion: { name: 'Healing Potion', type: 'consumable', effect: { hp: 30 } },
   manaPotion: { name: 'Mana Potion', type: 'consumable', effect: { mp: 25 } },
-  dagger: { name: 'Fine Dagger', type: 'weapon', attack: 8 },
+  dagger: { name: 'Fine Dagger', type: 'weapon', attack: 8, slot: 'weapon', description: '+8 ATK' },
+  scimitar: { name: 'Desert Scimitar', type: 'weapon', attack: 16, slot: 'weapon', description: '+16 ATK' },
+  leatherArmor: { name: 'Leather Armor', type: 'armor', defense: 6, slot: 'armor', description: '+6 DEF' },
+  chainMail: { name: 'Chain Mail', type: 'armor', defense: 14, slot: 'armor', description: '+14 DEF' },
   rope: { name: 'Silk Rope', type: 'tool', description: 'Useful for climbing' },
   rations: { name: 'Travel Rations', type: 'consumable', effect: { hp: 10 } },
   fireGem: { name: 'Fire Gem', type: 'quest', description: 'The essence of the freed Fire Elemental' },

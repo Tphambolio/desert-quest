@@ -122,6 +122,27 @@ class PlayerState {
     return map[this.className] || 'STR +1';
   }
 
+  getAttackBonus() {
+    const weaponKey = this.equipped.weapon;
+    if (!weaponKey) return 0;
+    const item = this.inventory.find(i => i.key === weaponKey);
+    return (item && item.attack) ? item.attack : 0;
+  }
+
+  getDefenseBonus() {
+    const armorKey = this.equipped.armor;
+    if (!armorKey) return 0;
+    const item = this.inventory.find(i => i.key === armorKey);
+    return (item && item.defense) ? item.defense : 0;
+  }
+
+  equipItem(itemKey) {
+    const item = this.inventory.find(i => i.key === itemKey);
+    if (!item || !item.slot) return false;
+    this.equipped[item.slot] = itemKey;
+    return true;
+  }
+
   practiceSkill(skill, amount = 1) {
     if (this.skills[skill] !== undefined) {
       this.skills[skill] = Math.min(100, this.skills[skill] + amount);

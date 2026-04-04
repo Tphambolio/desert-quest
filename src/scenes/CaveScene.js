@@ -17,6 +17,9 @@ export class CaveScene extends SceneBase {
       []
     );
 
+    // Random encounters with cave dwellers
+    this.encounterCooldown = false;
+
     // Ambient fire flicker overlay
     this.fireOverlay = this.add.rectangle(320, 200, 640, 400, 0xFF4500, 0).setDepth(60);
     this.tweens.add({
@@ -36,6 +39,58 @@ export class CaveScene extends SceneBase {
       this.showUndiscoveredState();
     } else {
       this.showBossIntro();
+    }
+
+    this.spawnTreasureChest();
+  }
+
+  spawnTreasureChest() {
+    if (playerState.flags.caveChestOpened) return;
+
+    const chest = this.add.text(100, 300, '▣', {
+      fontFamily: 'Courier New', fontSize: '22px', color: '#D4A574'
+    }).setOrigin(0.5).setDepth(13).setInteractive({ useHandCursor: true });
+
+    this.add.text(100, 320, 'Chest', {
+      fontFamily: 'Courier New', fontSize: '9px', color: '#F4D03F',
+      backgroundColor: '#1a0a2e80', padding: { x: 3, y: 1 }
+    }).setOrigin(0.5).setDepth(13);
+
+    this.tweens.add({ targets: chest, y: 296, duration: 1000, yoyo: true, repeat: -1 });
+
+    chest.on('pointerdown', () => {
+      playerState.flags.caveChestOpened = true;
+      const goldFound = 20 + Math.floor(Math.random() * 20);
+      playerState.gold += goldFound;
+      playerState.addItem('healingPotion', ITEMS.healingPotion);
+      chest.setColor('#555555').setInteractive(false);
+
+      const notice = this.add.text(100, 275, `Chest opened!\n+${goldFound} gold\n+1 Healing Potion`, {
+        fontFamily: 'Courier New', fontSize: '11px', color: '#F4D03F',
+        backgroundColor: '#1a0a2e', padding: { x: 8, y: 6 },
+        align: 'center', stroke: '#000', strokeThickness: 2
+      }).setOrigin(0.5).setDepth(20).setAlpha(0);
+
+      this.tweens.add({ targets: notice, alpha: 1, y: 265, duration: 400 });
+      this.time.delayedCall(2500, () => {
+        this.tweens.add({ targets: notice, alpha: 0, duration: 400, onComplete: () => notice.destroy() });
+      });
+    });
+  }
+
+  update() {
+    super.update();
+
+    // Cave random encounters — ghouls and brigands lurk in the dark
+    if (this.player && (this.player.body.velocity.x !== 0 || this.player.body.velocity.y !== 0)) {
+      if (!this.encounterCooldown && Math.random() < 0.0015) {
+        this.encounterCooldown = true;
+        const enemies = ['ghoul', 'ghoul', 'brigand'];
+        const enemy = enemies[Math.floor(Math.random() * enemies.length)];
+        this.scene.launch('CombatScene', { enemy });
+        this.scene.pause();
+        this.time.delayedCall(6000, () => { this.encounterCooldown = false; });
+      }
     }
   }
 

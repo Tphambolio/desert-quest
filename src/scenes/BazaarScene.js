@@ -37,59 +37,92 @@ export class BazaarScene extends SceneBase {
     if (this.shopOpen) return;
     this.shopOpen = true;
     this.isTalking = true;
+    this.renderShop();
+  }
 
+  renderShop() {
+    if (this.shopContainer) this.shopContainer.destroy();
     const container = this.add.container(0, 0).setDepth(100);
+    this.shopContainer = container;
 
-    // Panel
-    const panel = this.add.rectangle(320, 200, 400, 300, PALETTE.ui.panel, 0.95);
+    // Panel — taller to fit more items
+    const panel = this.add.rectangle(320, 210, 440, 340, PALETTE.ui.panel, 0.95);
     panel.setStrokeStyle(2, PALETTE.ui.border);
     container.add(panel);
 
-    container.add(this.add.text(320, 70, "Tarik's Wares", {
+    container.add(this.add.text(320, 52, "Tarik's Wares", {
       fontFamily: 'Courier New', fontSize: '18px', color: '#F4D03F', fontStyle: 'bold'
     }).setOrigin(0.5));
 
-    const goldText = this.add.text(320, 90, `Your gold: ${playerState.gold}g`, {
+    const goldText = this.add.text(320, 74, `Your gold: ${playerState.gold}g`, {
       fontFamily: 'Courier New', fontSize: '12px', color: '#FAE5A0'
     }).setOrigin(0.5);
     container.add(goldText);
 
+    // Equipped info line
+    const eqWeapon = playerState.equipped.weapon
+      ? (ITEMS[playerState.equipped.weapon] || {}).name || playerState.equipped.weapon
+      : 'none';
+    const eqArmor = playerState.equipped.armor
+      ? (ITEMS[playerState.equipped.armor] || {}).name || playerState.equipped.armor
+      : 'none';
+    container.add(this.add.text(320, 90, `Equipped — Weapon: ${eqWeapon}  |  Armor: ${eqArmor}`, {
+      fontFamily: 'Courier New', fontSize: '9px', color: '#88BBFF'
+    }).setOrigin(0.5));
+
     const shop = NPCS.merchant.shop;
 
     Object.entries(shop).forEach(([key, item], i) => {
-      const y = 120 + i * 32;
-      const text = `${item.name.padEnd(20)} ${item.price}g`;
-      const btn = this.add.text(320, y, text, {
-        fontFamily: 'Courier New', fontSize: '13px', color: '#D4A574',
-        padding: { x: 10, y: 4 }
-      }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      const y = 116 + i * 28;
+      const isEquipped = (playerState.equipped.weapon === key || playerState.equipped.armor === key);
+      const desc = item.description ? `  ${item.description}` : '';
+      const eqTag = isEquipped ? ' [E]' : '';
+      const label = `${item.name}${desc}${eqTag}`;
+      const priceLabel = `${item.price}g`;
 
-      btn.on('pointerover', () => btn.setColor('#F4D03F'));
-      btn.on('pointerout', () => btn.setColor('#D4A574'));
+      const btn = this.add.text(200, y, label, {
+        fontFamily: 'Courier New', fontSize: '11px',
+        color: isEquipped ? '#2ECC71' : '#D4A574',
+        padding: { x: 6, y: 3 }
+      }).setInteractive({ useHandCursor: true });
+
+      const priceText = this.add.text(440, y, priceLabel, {
+        fontFamily: 'Courier New', fontSize: '11px', color: '#F4D03F',
+        padding: { x: 4, y: 3 }
+      }).setOrigin(1, 0);
+
+      btn.on('pointerover', () => { if (!isEquipped) btn.setColor('#F4D03F'); });
+      btn.on('pointerout', () => { if (!isEquipped) btn.setColor('#D4A574'); });
       btn.on('pointerdown', () => {
         if (playerState.gold >= item.price) {
           playerState.gold -= item.price;
-          playerState.addItem(key, ITEMS[key] || item);
+          const itemData = ITEMS[key] || item;
+          playerState.addItem(key, itemData);
+          // Auto-equip weapons and armor
+          if (item.type === 'weapon' || item.type === 'armor') {
+            playerState.equipItem(key);
+          }
           goldText.setText(`Your gold: ${playerState.gold}g`);
-          // Flash feedback
           btn.setColor('#2ECC71');
-          this.time.delayedCall(200, () => btn.setColor('#D4A574'));
+          this.time.delayedCall(150, () => this.renderShop());
         } else {
           btn.setColor('#E74C3C');
-          this.time.delayedCall(300, () => btn.setColor('#D4A574'));
+          this.time.delayedCall(300, () => btn.setColor(isEquipped ? '#2ECC71' : '#D4A574'));
         }
       });
 
       container.add(btn);
+      container.add(priceText);
     });
 
     // Close button
-    const closeBtn = this.add.text(320, 330, '[ Close Shop ]', {
+    const closeBtn = this.add.text(320, 365, '[ Close Shop ]', {
       fontFamily: 'Courier New', fontSize: '14px', color: '#E74C3C',
       padding: { x: 10, y: 4 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     closeBtn.on('pointerdown', () => {
       container.destroy();
+      this.shopContainer = null;
       this.shopOpen = false;
       this.isTalking = false;
     });
